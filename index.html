@@ -1,0 +1,1595 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SGOP — Sistema de Gerenciamento de Operações</title>
+<link rel="stylesheet" href="assets/css/app.css?v=0.9.0-alpha8-local">
+
+
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#173d2a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SGOP">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+
+</head>
+<body>
+<header>
+ <button id="globalBackButton" class="globalBackButton" type="button" onclick="navigateBack()" aria-label="Voltar" title="Voltar">←</button>
+ <div class="logo"><b>SGOP</b><small>Sistema de Gerenciamento de Operações</small></div>
+ <div class="context"><div id="modeSwitcher" class="modeSwitcher" style="display:none"><button id="operationModeButton" class="active" onclick="switchSGOPMode('operation')">Modo Operação</button><button id="adminModeButton" onclick="switchSGOPMode('admin')">Modo Administrador</button></div><div id="currentOperationLabel" class="currentOperationLabel">Nenhuma operação atribuída</div><select id="operationContext" hidden><option value="">Nenhuma operação ativa</option></select><select id="baseContext"><option value="">Todas as estruturas</option></select></div>
+ <button id="installAppButton" style="display:none" onclick="installSGOP()">Instalar aplicativo</button>
+ <div class="status"><span id="netDot" class="dot">●</span><span id="netText">Online</span><span id="queueBadge" class="badge">0 pendentes</span></div>
+</header>
+<div class="layout">
+<aside id="side">
+ <div class="navGroup"><span>VISÃO GERAL</span><button data-v="painel" class="active">▦ Painel</button></div>
+ <div class="navGroup"><span>OPERAÇÕES</span><button data-v="incendios">🔥 Memória do Fogo</button><button data-v="queimas">● Queimas controladas</button><button data-v="atividades">✓ Atividades diárias</button></div>
+ <div class="navGroup"><span>PLANEJAMENTO</span><button data-v="pai">▤ PAI / Documentos</button><button data-v="recursos">⚙ Recursos / SCI 215</button></div>
+ <div class="navGroup"><span>APOIO</span><button data-v="logistica">▰ Logística</button></div>
+ <div class="navGroup adminOnly"><span>GESTÃO</span><button data-v="admin">▣ Administração</button><button data-v="config">⚙ Configurações</button></div>
+</aside>
+<main>
+<section id="painel" class="view active">
+ <div class="title"><div><h1 id="dashboardTitle">Painel da Operação</h1><small id="dashboardSubtitle">Aguardando liberação do administrador.</small></div><div class="dashboardActions"><button id="newOperationMainButton" class="primary" onclick="switchSGOPMode('admin');openOperationDialog()">+ Nova operação</button></div></div><div id="operationWelcome" class="operationWelcome"></div>
+ <div class="kpis"><div class="kpi"><small>Operação ativa</small><strong id="kpiOperation">0</strong></div><div class="kpi"><small>Incêndios ativos</small><strong id="kpiActiveFires">0</strong></div><div class="kpi"><small>Queimas em andamento</small><strong id="kpiBurns">0</strong></div><div class="kpi"><small>Efetivo</small><strong id="kpiPersonnel">0</strong></div><div class="kpi"><small>Recursos</small><strong id="kpiResources">0</strong></div><div class="kpi"><small>Pendências offline</small><strong id="kpiPending">0</strong></div></div>
+ <div class="grid2">
+  <article><h2>Ocorrências prioritárias</h2><div id="priorityFires"><p class="emptyState">Nenhuma ocorrência registrada.</p></div></article>
+  
+<article>
+ <div class="weatherHeader">
+  <div>
+   <h2 style="margin:0">Meteorologia por divisão</h2>
+   <small id="weatherUpdatedText">Última atualização: não informada</small>
+  </div>
+  <div>
+   <select id="weatherDivisionSelect" style="min-width:190px" onchange="renderWeatherPanel()"></select>
+   <button onclick="openNewWeatherDivisionDialog()">+ Nova divisão</button>
+   <button onclick="openWeatherDialog()">Editar dados</button>
+  </div>
+ </div>
+ <div id="weatherPanelContent"></div>
+</article>
+
+ </div>
+</section>
+
+
+
+<section id="bases" class="view">
+ <div class="title">
+  <div>
+   <h1>Camadas operacionais</h1>
+   <small>Cadastro e gerenciamento de arquivos geoespaciais para uso operacional e futura integração cartográfica.</small>
+  </div>
+  <div class="layerActions">
+   <button onclick="document.getElementById('layerFileInput').click()">Importar arquivo</button>
+   <button class="primary" onclick="openLayerDialog()">+ Nova camada</button>
+  </div>
+ </div>
+
+ <input id="layerFileInput" type="file" accept=".geojson,.json,.kml,.gpx" multiple hidden onchange="importLayerFiles(event)">
+
+ <div class="layerSummary">
+  <div class="kpi"><small>Camadas cadastradas</small><strong id="layerTotal">0</strong></div>
+  <div class="kpi"><small>Pontos</small><strong id="layerPoints">0</strong></div>
+  <div class="kpi"><small>Linhas</small><strong id="layerLines">0</strong></div>
+  <div class="kpi"><small>Polígonos</small><strong id="layerPolygons">0</strong></div>
+ </div>
+
+ <div class="grid2">
+  <article>
+   <h2>Importar arquivos geoespaciais</h2>
+   <div class="importDrop" onclick="document.getElementById('layerFileInput').click()">
+    <b>Clique para selecionar os arquivos</b>
+    <p>Formatos aceitos: GeoJSON, JSON, KML e GPX.</p>
+    <small>As camadas são armazenadas offline e poderão ser exportadas ou integradas ao módulo cartográfico quando ele for reincorporado.</small>
+   </div>
+  </article>
+  <article>
+   <h2>Como utilizar</h2>
+   <p><b>Pontos:</b> bases, helipontos, pontos de água, aldeias e estruturas de apoio.</p>
+   <p><b>Linhas:</b> trilhas, estradas, linhas de defesa e rotas de deslocamento.</p>
+   <p><b>Polígonos:</b> terras indígenas, áreas queimadas, setores operacionais e áreas de queima.</p>
+   <p class="note">O módulo de mapas foi temporariamente separado do SGOP para desenvolvimento e validação independente.</p>
+  </article>
+ </div>
+
+ <article style="margin-top:14px">
+  <div class="title" style="margin-bottom:8px">
+   <h2 style="margin:0">Camadas cadastradas</h2>
+   <button onclick="exportLayers()">Exportar GeoJSON</button>
+  </div>
+  <div id="layerList"><p>Nenhuma camada cadastrada.</p></div>
+ </article>
+</section>
+
+
+<section id="incendios" class="view">
+ <div class="title">
+  <h1>Memória do Fogo</h1>
+  <button class="primary" onclick="openNewFireDialog()">+ Nova ocorrência</button>
+ </div>
+ <div class="table">
+  <table>
+   <thead>
+    <tr>
+     <th>Data</th><th>Código</th><th>Base</th><th>Local</th><th>Coordenadas GMS</th><th>Status</th><th>Área</th><th>Ações</th>
+    </tr>
+   </thead>
+   <tbody id="fireTableBody"></tbody>
+  </table>
+ </div>
+</section>
+
+
+<section id="queimas" class="view">
+ <div class="title">
+  <h1>Queimas controladas</h1>
+  <button class="primary" onclick="openNewBurnDialog()">+ Nova queima</button>
+ </div>
+ <div id="burnCards" class="cards"></div>
+</section>
+
+
+<section id="atividades" class="view">
+ <div class="title">
+  <div>
+   <h1>Atividades diárias</h1>
+   <small>Registro do realizado no dia e planejamento operacional D+1.</small>
+  </div>
+  <button class="primary" onclick="openDailyActivityDialog()">+ Novo registro diário</button>
+ </div>
+
+ <div class="kpis">
+  <div class="kpi"><small>Registros do dia</small><strong id="dailyTodayCount">0</strong></div>
+  <div class="kpi"><small>Atividades realizadas</small><strong id="dailyDoneCount">0</strong></div>
+  <div class="kpi"><small>Atividades D+1</small><strong id="dailyPlannedCount">0</strong></div>
+  <div class="kpi"><small>Bases com registro</small><strong id="dailyBasesCount">0</strong></div>
+  <div class="kpi"><small>Pendências offline</small><strong id="dailyPendingCount">0</strong></div>
+  <div class="kpi"><small>Último registro</small><strong id="dailyLastHour" style="font-size:18px">—</strong></div>
+ </div>
+
+ <div id="dailyActivityCards" class="cards" style="margin-top:14px"></div>
+</section>
+
+
+<section id="pai" class="view">
+ <div class="title">
+  <div>
+   <h1>PAI / Documentos operacionais</h1>
+   <small>Repositório para consulta dos Planos de Ação do Incidente e demais PDFs oficiais.</small>
+  </div>
+  <button class="primary" onclick="openPAIUploadDialog()">+ Inserir PDF</button>
+ </div>
+
+ <div class="grid2">
+  <article>
+   <h2>Documentos disponíveis</h2>
+   <p>Os PDFs ficam armazenados localmente no navegador e podem ser consultados pelos usuários autorizados.</p>
+  </article>
+  <article>
+   <h2>Uso operacional</h2>
+   <p>PAI diário, formulários SCI, mapas consolidados, planos de voo, planos de queima e demais documentos da operação.</p>
+  </article>
+ </div>
+
+ <div id="paiDocuments" class="paiDocs" style="margin-top:14px"></div>
+</section>
+
+<section id="recursos" class="view">
+ <div class="title">
+  <div>
+   <h1>Recursos / SCI 215</h1>
+   <small>Planejamento oficial por divisão, grupo ou outro local.</small>
+  </div>
+  <button class="primary" onclick="openNewDivisionDialog()">+ Nova divisão</button>
+ </div>
+
+ <div class="resourceSummary">
+  <div class="kpi"><small>Total requerido — REQ</small><strong id="resourceReqTotal">0</strong></div>
+  <div class="kpi"><small>Total disponível — TEM</small><strong id="resourceTemTotal">0</strong></div>
+  <div class="kpi"><small>Necessidade — NEC</small><strong id="resourceNecTotal">0</strong></div>
+ </div>
+
+ <div id="divisionCards" class="divisionCards"></div>
+</section>
+
+
+<section id="logistica" class="view">
+ <div class="title">
+  <h1>Demandas logísticas</h1>
+  <button class="primary" onclick="openNewLogisticsDialog()">+ Nova demanda</button>
+ </div>
+
+ <div class="table">
+  <table>
+   <thead>
+    <tr>
+     <th>Data</th>
+     <th>Base</th>
+     <th>Demanda</th>
+     <th>Urgência</th>
+     <th>Status</th>
+     <th>Previsão de atendimento</th>
+     <th>Ações</th>
+    </tr>
+   </thead>
+   <tbody id="logisticsTableBody"></tbody>
+  </table>
+ </div>
+</section>
+
+
+<section id="admin" class="view">
+ <div class="title">
+  <div>
+   <h1>Administração</h1>
+   <small>Operações, usuários, permissões, segurança e banco de dados.</small>
+  </div>
+  <button class="primary" onclick="openOperationDialog()">+ Nova operação</button>
+ </div>
+
+ <div class="adminGrid">
+  <article>
+   <h2>Operação ativa</h2>
+   <p><b id="adminOperationName">Nenhuma operação ativa</b></p>
+   <p class="databaseStatus"><span class="statusPill">Banco local ativo</span></p>
+   <button onclick="openOperationDialog()">Gerenciar operações</button>
+  </article>
+
+  <article>
+   <h2>Usuário conectado</h2>
+   <p><b id="loggedUserName">Administrador SGOP</b></p>
+   <p>Perfil: <span id="loggedUserRole" class="badge">Administrador</span></p>
+   <button onclick="openMyProfile()">Meu perfil</button> <button onclick="logoutSGOP()">Sair do sistema</button>
+  </article>
+
+  <article>
+   <h2>Segurança de acesso</h2><p><b>Desenvolvimento:</b><br>Guilherme Camargo Oliveira</p>
+   <p>Autenticação local ativa para o protótipo.</p>
+   <p><button onclick="openSecurityDialog()">Configurar chave de acesso</button></p>
+  </article>
+ </div>
+
+ <article style="margin-top:14px">
+  <div class="title" style="margin-bottom:8px"><h2 style="margin:0">Usuários aguardando liberação</h2></div>
+  <div id="joinRequestsList"><p class="emptyState">Nenhuma solicitação pendente.</p></div>
+ </article>
+
+<article style="margin-top:14px">
+  <div class="title" style="margin-bottom:8px">
+   <h2 style="margin:0">Controle de usuários</h2><button class="primary" onclick="openNewUserDialog()">+ Criar usuário</button>
+  </div>
+  <div id="adminUsersList"></div>
+ </article>
+
+ <article style="margin-top:14px">
+  <h2>Banco de dados da operação</h2>
+  <p>O banco pode ser exportado em formato compatível com Excel para armazenamento no OneDrive, compartilhamento com administradores e consolidação documental para o SEI.</p>
+  <div class="layerActions">
+   <button class="primary" onclick="exportOperationExcel()">Gerar banco Excel</button>
+   <button onclick="exportOperationJSON()">Exportar backup JSON</button>
+   <button onclick="importOperationJSON()">Importar backup</button>
+   <input id="operationBackupInput" type="file" accept=".json" hidden onchange="handleOperationBackup(event)">
+  </div>
+ </article>
+
+ <article style="margin-top:14px">
+  <div class="securityBox">
+   <b>Importante sobre segurança</b>
+   <p>Uma chave gravada apenas dentro do arquivo HTML não protege o sistema em produção. Para uso institucional, o SGOP precisará de autenticação em servidor, emissão de tokens individuais e validação das permissões no banco de dados. A tela atual demonstra o fluxo de acesso e de perfis.</p>
+  </div>
+ </article>
+</section>
+
+
+<section id="config" class="view">
+ <div class="title"><h1>Configurações</h1></div>
+
+ <article>
+  <h2>Padrão de coordenadas</h2>
+  <p>Entrada e leitura em <b>graus, minutos e segundos — GMS</b>. A conversão decimal é utilizada apenas internamente para processamento cartográfico.</p>
+ </article>
+
+ <div class="grid2">
+  <article>
+   <h2>Banco da operação</h2>
+   <p><b id="configOperationName">Nenhuma operação ativa</b></p>
+   <p class="databaseStatus"><span class="statusPill">Disponível offline</span></p>
+   <p>Última sincronização: <b id="lastSyncText">Ainda não sincronizado</b></p>
+   <p>Registros pendentes: <b id="configPendingCount">0</b></p>
+   <button class="primary" onclick="simulateManagedSync()">Sincronizar agora</button>
+  </article>
+
+  <article>
+   <h2>Armazenamento</h2>
+   <p>Os registros permanecem no aparelho até o envio ao banco central da operação.</p>
+   <button onclick="showOfflineData()">Ver dados salvos</button>
+  </article>
+ </div>
+
+ <article style="margin-top:14px">
+  <h2>Resumo do armazenamento</h2>
+  <div class="storageGrid">
+   <div class="storageItem"><b id="storeFires">0</b><span>Ocorrências</span></div>
+   <div class="storageItem"><b id="storeBurns">0</b><span>Queimas</span></div>
+   <div class="storageItem"><b id="storeDivisions">0</b><span>Divisões</span></div>
+   <div class="storageItem"><b id="storeLogistics">0</b><span>Demandas</span></div>
+   <div class="storageItem"><b id="storeTrails">0</b><span>Trilhas</span></div>
+   <div class="storageItem"><b id="storePoints">0</b><span>Pontos</span></div>
+   <div class="storageItem"><b id="storeLayers">0</b><span>Camadas</span></div>
+   <div class="storageItem"><b id="storePAI">0</b><span>Registros PAI</span></div>
+  </div>
+ </article>
+
+ <article style="margin-top:14px">
+  <h2>Trilhas armazenadas</h2>
+  <div id="savedTrails"><p>Nenhuma trilha salva.</p></div>
+ </article>
+</section>
+
+</main>
+</div>
+
+<div class="mobilebar"><button onclick="go('painel')"><b>▦</b><span>Painel</span></button><button onclick="go('incendios')"><b>🔥</b><span>Ocorrências</span></button><button class="mobilePrimary" onclick="openQuickRegister()"><b>＋</b><span>Registrar</span></button><button onclick="go('atividades')"><b>✓</b><span>Atividades</span></button><button onclick="openMobileMenu()"><b>☰</b><span>Menu</span></button></div>
+
+<dialog id="formModal"><div class="modalhead"><h2 id="formTitle">Novo registro</h2><button onclick="formModal.close()">✕</button></div><div id="fields" class="formgrid"></div><div class="modalactions"><button onclick="formModal.close()">Cancelar</button><button class="primary" onclick="saveDemo()">Salvar teste</button></div></dialog>
+<dialog id="detail"><div class="modalhead"><h2>Detalhes</h2><button onclick="detail.close()">✕</button></div><p class="emptyState">Nenhum registro selecionado.</p></dialog>
+
+
+<dialog id="itemDetail"><div class="modalhead"><h2 id="itemTitle"></h2><button onclick="document.getElementById('itemDetail').close()">✕</button></div><div id="itemBody"></div><div class="modalactions"><button onclick="document.getElementById('itemDetail').close()">Fechar</button></div></dialog>
+<dialog id="offlineDetail"><div class="modalhead"><h2>Dados disponíveis offline</h2><button onclick="document.getElementById('offlineDetail').close()">✕</button></div><div id="offlineBody"></div></dialog>
+
+
+<dialog id="pointDialog">
+ <div class="modalhead">
+  <div><h2>Marcar ponto operacional</h2><small>Escolha o tipo, informe o local e salve o ponto no mapa.</small></div>
+  <button onclick="document.getElementById('pointDialog').close()">✕</button>
+ </div>
+
+ <div class="pointTypes" id="pointTypes">
+  <div class="pointType" data-type="PC" onclick="selectPointType('PC')"><b>PC</b><span>Posto de Comando</span></div>
+  <div class="pointType" data-type="B" onclick="selectPointType('B')"><b>B</b><span>Base</span></div>
+  <div class="pointType" data-type="H" onclick="selectPointType('H')"><b>H</b><span>Heliponto</span></div>
+  <div class="pointType" data-type="A" onclick="selectPointType('A')"><b>A</b><span>Ponto de água</span></div>
+  <div class="pointType" data-type="Q" onclick="selectPointType('Q')"><b>Q</b><span>Queima controlada</span></div>
+  <div class="pointType" data-type="D" onclick="selectPointType('D')"><b>D</b><span>Linha de defesa</span></div>
+  <div class="pointType" data-type="C" onclick="selectPointType('C')"><b>C</b><span>Contrafogo</span></div>
+  <div class="pointType" data-type="F" onclick="selectPointType('F')"><b>🔥</b><span>Incêndio</span></div>
+ </div>
+
+ <div class="grid2">
+  <div>
+   <small>Código automático do ponto</small>
+   <div id="pointCodePreview" class="codePreview">Selecione o tipo</div>
+  </div>
+  <div>
+   <small>Exemplo de comunicação</small>
+   <div class="card" style="box-shadow:none;margin-top:4px"><span id="pointCommExample">Selecione um tipo de ponto.</span></div>
+  </div>
+ </div>
+
+ <div class="pointFormGrid" style="margin-top:14px">
+  <label>Nome do local
+   <input id="pointName" placeholder="Ex.: Heliponto Gorotire">
+  </label>
+  <label>Base ou setor responsável
+   <input id="pointBase" placeholder="Ex.: Base Gorotire">
+  </label>
+
+  <div class="sectionTitle">COORDENADAS DO PONTO — GMS</div>
+
+  <label>Latitude — graus
+   <input id="pLatD" type="number" min="0" max="90" value="08" oninput="updatePointCoordPreview()">
+  </label>
+  <label>Latitude — minutos
+   <input id="pLatM" type="number" min="0" max="59" value="10" oninput="updatePointCoordPreview()">
+  </label>
+  <label>Latitude — segundos
+   <input id="pLatS" type="number" min="0" max="59.99" step="0.01" value="48" oninput="updatePointCoordPreview()">
+  </label>
+  <label>Latitude — hemisfério
+   <select id="pLatH" onchange="updatePointCoordPreview()"><option>S</option><option>N</option></select>
+  </label>
+
+  <label>Longitude — graus
+   <input id="pLonD" type="number" min="0" max="180" value="51" oninput="updatePointCoordPreview()">
+  </label>
+  <label>Longitude — minutos
+   <input id="pLonM" type="number" min="0" max="59" value="44" oninput="updatePointCoordPreview()">
+  </label>
+  <label>Longitude — segundos
+   <input id="pLonS" type="number" min="0" max="59.99" step="0.01" value="24" oninput="updatePointCoordPreview()">
+  </label>
+  <label>Longitude — hemisfério
+   <select id="pLonH" onchange="updatePointCoordPreview()"><option>O</option><option>L</option></select>
+  </label>
+
+  <div id="pointCoordPreview" class="coordPreview full">08° 10' 48,00" S · 051° 44' 24,00" O</div>
+
+  <label class="full">Informações necessárias / observações
+   <textarea id="pointNotes" rows="4" placeholder="Acesso, condições, equipe, riscos, referência visual ou demais informações operacionais."></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="useCurrentLocationForPoint()">Usar minha localização</button>
+  <button onclick="document.getElementById('pointDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveOperationalPoint()">Salvar ponto</button>
+ </div>
+</dialog>
+
+
+<dialog id="layerDialog">
+ <div class="modalhead">
+  <div><h2>Nova camada operacional</h2><small>Crie uma camada manualmente ou cole um GeoJSON.</small></div>
+  <button onclick="document.getElementById('layerDialog').close()">✕</button>
+ </div>
+ <div class="formgrid">
+  <label>Nome da camada
+   <input id="layerNameInput" placeholder="Ex.: Setor Norte da TI Kayapó">
+  </label>
+  <label>Categoria
+   <select id="layerCategoryInput">
+    <option>Terra Indígena</option>
+    <option>Setor operacional</option>
+    <option>Área queimada</option>
+    <option>Área de queima</option>
+    <option>Trilha ou rota</option>
+    <option>Estrada</option>
+    <option>Aldeia</option>
+    <option>Estrutura de apoio</option>
+    <option>Outra</option>
+   </select>
+  </label>
+  <label>Tipo geométrico
+   <select id="layerGeometryInput">
+    <option value="Point">Ponto</option>
+    <option value="LineString">Linha</option>
+    <option value="Polygon">Polígono</option>
+   </select>
+  </label>
+  <label>Fonte ou responsável
+   <input id="layerSourceInput" placeholder="Ex.: Funai, Ibama ou equipe de campo">
+  </label>
+  <label class="full">GeoJSON da camada
+   <textarea id="layerGeojsonInput" rows="10" placeholder='Cole um objeto Feature, FeatureCollection ou Geometry. Ex.: {"type":"Point","coordinates":[-51.74,-8.18]}'></textarea>
+  </label>
+  <p class="note full">Na inserção manual, as coordenadas do GeoJSON seguem longitude e latitude em graus decimais. O sistema continua exibindo coordenadas em GMS nas fichas operacionais.</p>
+ </div>
+ <div class="modalactions">
+  <button onclick="document.getElementById('layerDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveManualLayer()">Salvar camada</button>
+ </div>
+</dialog>
+
+
+<dialog id="fireUpdateDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="fireUpdateTitle">Atualizar ocorrência</h2>
+   <small id="fireUpdateSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('fireUpdateDialog').close()">✕</button>
+ </div>
+
+ <div class="statusGrid">
+  <label>Status atual
+   <select id="fireStatusInput">
+    <option>Ativo em monitoramento</option>
+    <option>Ativo em combate</option>
+    <option>Controlado</option>
+    <option>Em vigilância</option>
+    <option>Extinto</option>
+   </select>
+  </label>
+  <label>Data e hora da atualização
+   <input id="fireUpdateDateInput" type="datetime-local">
+  </label>
+  <label>Área estimada ou consolidada (ha)
+   <input id="fireAreaInput" type="number" min="0" step="0.01">
+  </label>
+  <label>Responsável pela atualização
+   <input id="fireResponsibleInput" placeholder="Nome ou função">
+  </label>
+  <label class="full">Situação e evolução do combate
+   <textarea id="fireEvolutionInput" rows="5" placeholder="Descreva o avanço, flancos, ações realizadas, recursos empregados, dificuldades e situação atual."></textarea>
+  </label>
+  <label class="full">Planejamento da próxima ação
+   <textarea id="fireNextActionInput" rows="4" placeholder="Informe o que será feito na sequência, equipes, deslocamento e recursos necessários."></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('fireUpdateDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveFireUpdate()">Salvar atualização</button>
+ </div>
+
+ <div class="fireHistory">
+  <h3>Histórico da ocorrência</h3>
+  <div id="fireHistoryList"></div>
+ </div>
+</dialog>
+
+
+<dialog id="newFireDialog">
+ <div class="modalhead">
+  <div>
+   <h2>Nova ocorrência de incêndio — ROI</h2>
+   <small>Registro inicial da ocorrência.</small>
+  </div>
+  <button onclick="document.getElementById('newFireDialog').close()">✕</button>
+ </div>
+
+ <div class="roiGrid">
+  <div class="roiSection">IDENTIFICAÇÃO OPERACIONAL</div>
+
+  <label>Setor
+   <input id="roiSector" placeholder="Ex.: TIARG">
+  </label>
+  <label>Coordenador do setor
+   <input id="roiSectorCoordinator">
+  </label>
+  <label>Divisão
+   <input id="roiDivision" placeholder="Ex.: Frasqueira">
+  </label>
+  <label>Supervisor da divisão
+   <input id="roiDivisionSupervisor">
+  </label>
+  <label class="full">Local do incêndio — aldeia ou região
+   <input id="roiLocation">
+  </label>
+
+  <div class="roiCoordBox">
+   <div class="roiCoordHeader">
+    <h3>Coordenadas do local — padrão GMS</h3>
+    <div class="roiCoordActions">
+     <button type="button" onclick="useCurrentLocationForROI()">📍 Usar GPS</button>
+     <button type="button" onclick="pasteCoordinatesIntoROI()">📋 Colar coordenadas</button>
+    </div>
+   </div>
+
+   <div class="roiCoordRow">
+    <strong>Latitude</strong>
+    <label>Graus
+     <input id="roiLatD" type="number" min="0" max="90" oninput="updateROICoordPreview()">
+    </label>
+    <label>Minutos
+     <input id="roiLatM" type="number" min="0" max="59" oninput="updateROICoordPreview()">
+    </label>
+    <label>Segundos
+     <input id="roiLatS" type="number" min="0" max="59.99" step="0.01" oninput="updateROICoordPreview()">
+    </label>
+    <label>Hemisfério
+     <select id="roiLatH" onchange="updateROICoordPreview()"><option>S</option><option>N</option></select>
+    </label>
+   </div>
+
+   <div class="roiCoordRow">
+    <strong>Longitude</strong>
+    <label>Graus
+     <input id="roiLonD" type="number" min="0" max="180" oninput="updateROICoordPreview()">
+    </label>
+    <label>Minutos
+     <input id="roiLonM" type="number" min="0" max="59" oninput="updateROICoordPreview()">
+    </label>
+    <label>Segundos
+     <input id="roiLonS" type="number" min="0" max="59.99" step="0.01" oninput="updateROICoordPreview()">
+    </label>
+    <label>Hemisfério
+     <select id="roiLonH" onchange="updateROICoordPreview()"><option>O</option><option>L</option></select>
+    </label>
+   </div>
+
+   <div id="roiCoordPreview" class="roiCoordPreview">00° 00' 00,00" S · 000° 00' 00,00" O</div>
+   <p class="note">O sistema converte internamente para decimal para armazenamento e interoperabilidade. A leitura permanece em GMS.</p>
+  </div>
+
+  <div class="roiSection">INÍCIO, DETECÇÃO E ATAQUE</div>
+
+  <label>Data de início do incêndio
+   <input id="roiStartDate" type="date">
+  </label>
+  <label>Hora de início do incêndio
+   <input id="roiStartTime" type="time">
+  </label>
+  <label>Data de detecção do incêndio
+   <input id="roiDetectionDate" type="date">
+  </label>
+  <label>Hora de detecção do incêndio
+   <input id="roiDetectionTime" type="time">
+  </label>
+  <label>Forma de detecção
+   <select id="roiDetectionMethod">
+    <option>Monitoramento</option>
+    <option>Ronda</option>
+    <option>Ponto de observação da brigada</option>
+    <option>Acionamento da comunidade</option>
+    <option>Outro</option>
+   </select>
+  </label>
+  <label>Data do ataque ao incêndio
+   <input id="roiAttackDate" type="date">
+  </label>
+  <label>Hora do ataque ao incêndio
+   <input id="roiAttackTime" type="time">
+  </label>
+  <label class="full">Quem e quantos foram no ataque
+   <textarea id="roiAttackTeam" rows="3"></textarea>
+  </label>
+  <label class="full">Meios utilizados para o deslocamento — quais e quantos
+   <textarea id="roiTransport" rows="3"></textarea>
+  </label>
+  <label class="full">Equipamentos utilizados — quais e quantos
+   <textarea id="roiEquipment" rows="3"></textarea>
+  </label>
+
+  <div class="roiSection">COMBATE, CONTROLE E VIGILÂNCIA</div>
+
+  <label>Método de combate
+   <select id="roiCombatMethod">
+    <option>Direto</option>
+    <option>Indireto — linhas de defesa</option>
+    <option>Direto e indireto</option>
+   </select>
+  </label>
+  <label>Metros de linha de defesa
+   <input id="roiDefenseLine" type="number" min="0" step="1">
+  </label>
+  <label>Houve controle no mesmo dia?
+   <select id="roiSameDayControl"><option>Sim</option><option>Não</option></select>
+  </label>
+  <label>Hora de controle
+   <input id="roiControlTime" type="time">
+  </label>
+  <label>Precisa de reforço?
+   <select id="roiNeedsSupport">
+    <option>Não, o efetivo da divisão é suficiente</option>
+    <option>Sim, precisamos de mais brigadistas</option>
+    <option>Sim, precisamos de apoio aéreo</option>
+    <option>Sim, precisamos de recursos logísticos</option>
+   </select>
+  </label>
+  <label>Previsão de vigilância
+   <select id="roiWatchForecast">
+    <option>2 dias serão suficientes</option>
+    <option>Até uma semana</option>
+    <option>Superior a 10 dias — áreas de turfa</option>
+   </select>
+  </label>
+
+  <div class="roiSection">CAUSA, VEGETAÇÃO E DANOS</div>
+
+  <label>Possível causa
+   <select id="roiPossibleCause">
+    <option>Queima controlada — roça ou outras áreas</option>
+    <option>Vandalismo</option>
+    <option>Acidental</option>
+    <option>Natural — raio</option>
+    <option>Extrativismo — mel, madeira ou outros</option>
+    <option>A apurar</option>
+   </select>
+  </label>
+  <label>Especificação da causa
+   <input id="roiCauseDetail">
+  </label>
+  <label>Vegetação atingida
+   <select id="roiVegetation">
+    <option>Área degradada</option>
+    <option>Floresta nativa</option>
+    <option>Campo</option>
+    <option>Pastagem</option>
+    <option>Mosaico de vegetações</option>
+   </select>
+  </label>
+  <label>Estimativa de hectares atingidos
+   <input id="roiEstimatedArea" type="number" min="0" step="0.01">
+  </label>
+  <label class="full">Dificuldades encontradas
+   <textarea id="roiDifficulties" rows="3"></textarea>
+  </label>
+  <label class="full">Danos observados
+   <textarea id="roiDamages" rows="3"></textarea>
+  </label>
+
+  <div class="roiSection">FECHAMENTO DO REGISTRO INICIAL</div>
+
+  <label>Status inicial
+   <select id="roiInitialStatus">
+    <option>Ativo em monitoramento</option>
+    <option>Ativo em combate</option>
+    <option>Controlado</option>
+    <option>Em vigilância</option>
+    <option>Extinto</option>
+   </select>
+  </label>
+  <label>Responsável pelo preenchimento
+   <input id="roiResponsible">
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('newFireDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveNewFire()">Salvar ocorrência</button>
+ </div>
+</dialog>
+
+
+<dialog id="fireDetailDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="fireDetailTitle">Detalhes da ocorrência</h2>
+   <small id="fireDetailSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('fireDetailDialog').close()">✕</button>
+ </div>
+ <div id="fireInitialDetails"></div>
+ <div class="detailSection">HISTÓRICO DE ATUALIZAÇÕES</div>
+ <div id="fireDetailHistory"></div>
+ <div class="modalactions">
+  <button onclick="document.getElementById('fireDetailDialog').close()">Fechar</button>
+  <button class="primary" onclick="openSelectedFireUpdate()">Atualizar ocorrência</button>
+ </div>
+</dialog>
+
+
+<dialog id="newBurnDialog">
+ <div class="modalhead">
+  <div>
+   <h2>Nova queima controlada</h2>
+   <small>Planejamento e registro inicial da queima.</small>
+  </div>
+  <button onclick="document.getElementById('newBurnDialog').close()">✕</button>
+ </div>
+
+ <div class="burnFormGrid">
+  <div class="sectionTitle">IDENTIFICAÇÃO DA QUEIMA</div>
+
+  <label>Data planejada
+   <input id="burnPlannedDate" type="date">
+  </label>
+  <label>Base responsável
+   <input id="burnBase" placeholder="Ex.: Base Gorotire">
+  </label>
+  <label>Código
+   <input id="burnCode" placeholder="Gerado automaticamente" readonly>
+  </label>
+  <label>Aldeia ou local
+   <input id="burnLocation">
+  </label>
+  <label>Tipo de queima
+   <input id="burnType" placeholder="Ex.: Queima assistida de roça">
+  </label>
+  <label>Status inicial
+   <select id="burnStatus">
+    <option>Planejada</option>
+    <option>Executada</option>
+    <option>Adiada</option>
+   </select>
+  </label>
+  <label>Área estimada ou planejada (ha)
+   <input id="burnArea" type="number" min="0" step="0.01">
+  </label>
+  <label>Responsável pela área
+   <input id="burnAreaResponsible" placeholder="Proprietário, liderança ou responsável local">
+  </label>
+  <label class="full">Brigadista responsável pela queima assistida
+   <input id="burnBrigadeResponsible">
+  </label>
+
+  <div class="roiCoordBox">
+   <div class="roiCoordHeader">
+    <h3>Coordenadas do local — padrão GMS</h3>
+    <div class="roiCoordActions">
+     <button type="button" onclick="useCurrentLocationForBurn()">📍 Usar GPS</button>
+     <button type="button" onclick="pasteCoordinatesIntoBurn()">📋 Colar coordenadas</button>
+    </div>
+   </div>
+
+   <div class="roiCoordRow">
+    <strong>Latitude</strong>
+    <label>Graus
+     <input id="burnLatD" type="number" min="0" max="90" oninput="updateBurnCoordPreview()">
+    </label>
+    <label>Minutos
+     <input id="burnLatM" type="number" min="0" max="59" oninput="updateBurnCoordPreview()">
+    </label>
+    <label>Segundos
+     <input id="burnLatS" type="number" min="0" max="59.99" step="0.01" oninput="updateBurnCoordPreview()">
+    </label>
+    <label>Hemisfério
+     <select id="burnLatH" onchange="updateBurnCoordPreview()"><option>S</option><option>N</option></select>
+    </label>
+   </div>
+
+   <div class="roiCoordRow">
+    <strong>Longitude</strong>
+    <label>Graus
+     <input id="burnLonD" type="number" min="0" max="180" oninput="updateBurnCoordPreview()">
+    </label>
+    <label>Minutos
+     <input id="burnLonM" type="number" min="0" max="59" oninput="updateBurnCoordPreview()">
+    </label>
+    <label>Segundos
+     <input id="burnLonS" type="number" min="0" max="59.99" step="0.01" oninput="updateBurnCoordPreview()">
+    </label>
+    <label>Hemisfério
+     <select id="burnLonH" onchange="updateBurnCoordPreview()"><option>O</option><option>L</option></select>
+    </label>
+   </div>
+
+   <div id="burnCoordPreview" class="roiCoordPreview">00° 00' 00,00" S · 000° 00' 00,00" O</div>
+   <p class="note">A conversão para decimal é utilizada para armazenamento e interoperabilidade. A leitura permanece em GMS.</p>
+  </div>
+
+  <label class="full">Observações iniciais
+   <textarea id="burnNotes" rows="4"></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('newBurnDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveNewBurn()">Salvar queima</button>
+ </div>
+</dialog>
+
+<dialog id="burnUpdateDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="burnUpdateTitle">Atualizar queima</h2>
+   <small id="burnUpdateSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('burnUpdateDialog').close()">✕</button>
+ </div>
+
+ <div class="burnFormGrid">
+  <label>Novo status
+   <select id="burnUpdateStatus" onchange="toggleBurnUpdateFields()">
+    <option>Planejada</option>
+    <option>Executada</option>
+    <option>Adiada</option>
+   </select>
+  </label>
+  <label>Data e hora da atualização
+   <input id="burnUpdateDateTime" type="datetime-local">
+  </label>
+
+  <label id="burnExecutionDateLabel">Data da execução
+   <input id="burnExecutionDate" type="date">
+  </label>
+  <label>Área efetivamente executada (ha)
+   <input id="burnExecutedArea" type="number" min="0" step="0.01">
+  </label>
+
+  <label id="burnPostponementReasonLabel" class="full">Motivo do adiamento
+   <textarea id="burnPostponementReason" rows="4" placeholder="Condições meteorológicas, ausência de recursos, falta de anuência, combustível inadequado ou outro motivo."></textarea>
+  </label>
+
+  <label>Responsável pela atualização
+   <input id="burnUpdateResponsible">
+  </label>
+  <label>Brigadista responsável pela queima assistida
+   <input id="burnUpdateBrigadeResponsible">
+  </label>
+
+  <label class="full">Informações da execução ou evolução
+   <textarea id="burnUpdateNotes" rows="5" placeholder="Descreva o que ocorreu, método utilizado, recursos empregados, condições observadas e resultado."></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('burnUpdateDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveBurnUpdate()">Salvar atualização</button>
+ </div>
+
+ <div style="margin-top:14px">
+  <h3>Histórico da queima</h3>
+  <div id="burnHistoryList"></div>
+ </div>
+</dialog>
+
+<dialog id="burnDetailDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="burnDetailTitle">Detalhes da queima</h2>
+   <small id="burnDetailSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('burnDetailDialog').close()">✕</button>
+ </div>
+
+ <div id="burnInitialDetails"></div>
+ <div class="detailSection">HISTÓRICO DE ATUALIZAÇÕES</div>
+ <div id="burnDetailHistory"></div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('burnDetailDialog').close()">Fechar</button>
+  <button class="primary" onclick="openSelectedBurnUpdate()">Atualizar queima</button>
+ </div>
+</dialog>
+
+
+<dialog id="newDivisionDialog">
+ <div class="modalhead">
+  <div>
+   <h2>Nova divisão, grupo ou local</h2>
+   <small>Estrutura compatível com o formulário SCI 215.</small>
+  </div>
+  <button onclick="document.getElementById('newDivisionDialog').close()">✕</button>
+ </div>
+
+ <div class="resourceFormGrid">
+  <div class="sectionTitle">IDENTIFICAÇÃO</div>
+
+  <label>Setor
+   <input id="resSector" placeholder="Ex.: Setor Panará">
+  </label>
+  <label>Divisão, grupo ou outro local
+   <input id="resDivision" placeholder="Ex.: Divisão Kresan">
+  </label>
+  <label>Designação de trabalho
+   <input id="resAssignment" placeholder="Ex.: Prevenção e combate">
+  </label>
+  <label>Chefe
+   <input id="resChief">
+  </label>
+  <label>Equipamentos especiais
+   <input id="resSpecialEquipment">
+  </label>
+  <label>Local
+   <input id="resLocation" placeholder="Ex.: Aldeia Kresan">
+  </label>
+
+  <div class="resourceCoordBox">
+   <div class="roiCoordHeader">
+    <h3>Coordenadas do local — padrão GMS</h3>
+    <div class="roiCoordActions">
+     <button type="button" onclick="useCurrentLocationForResource()">📍 Usar GPS</button>
+     <button type="button" onclick="pasteCoordinatesIntoResource()">📋 Colar coordenadas</button>
+    </div>
+   </div>
+
+   <div class="roiCoordRow">
+    <strong>Latitude</strong>
+    <label>Graus<input id="resLatD" type="number" min="0" max="90" oninput="updateResourceCoordPreview()"></label>
+    <label>Minutos<input id="resLatM" type="number" min="0" max="59" oninput="updateResourceCoordPreview()"></label>
+    <label>Segundos<input id="resLatS" type="number" min="0" max="59.99" step="0.01" oninput="updateResourceCoordPreview()"></label>
+    <label>Hemisfério<select id="resLatH" onchange="updateResourceCoordPreview()"><option>S</option><option>N</option></select></label>
+   </div>
+
+   <div class="roiCoordRow">
+    <strong>Longitude</strong>
+    <label>Graus<input id="resLonD" type="number" min="0" max="180" oninput="updateResourceCoordPreview()"></label>
+    <label>Minutos<input id="resLonM" type="number" min="0" max="59" oninput="updateResourceCoordPreview()"></label>
+    <label>Segundos<input id="resLonS" type="number" min="0" max="59.99" step="0.01" oninput="updateResourceCoordPreview()"></label>
+    <label>Hemisfério<select id="resLonH" onchange="updateResourceCoordPreview()"><option>O</option><option>L</option></select></label>
+   </div>
+
+   <div id="resCoordPreview" class="roiCoordPreview">00° 00' 00,00" S · 000° 00' 00,00" O</div>
+  </div>
+
+  <div class="sectionTitle">RECURSOS INICIAIS — REQ / TEM / NEC</div>
+  <div id="newDivisionResourceEntries" class="full"></div>
+
+  <label class="full">Observações
+   <textarea id="resNotes" rows="4"></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('newDivisionDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveNewDivision()">Salvar divisão</button>
+ </div>
+</dialog>
+
+<dialog id="divisionDetailDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="divisionDetailTitle">Detalhes da divisão</h2>
+   <small id="divisionDetailSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('divisionDetailDialog').close()">✕</button>
+ </div>
+
+ <div id="divisionDetailBody"></div>
+ <div class="detailSection">HISTÓRICO DE ATUALIZAÇÕES</div>
+ <div id="divisionUpdateHistory"></div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('divisionDetailDialog').close()">Fechar</button>
+  <button class="primary" onclick="openSelectedDivisionUpdate()">Atualizar divisão</button>
+ </div>
+</dialog>
+
+<dialog id="divisionUpdateDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="divisionUpdateTitle">Atualizar divisão</h2>
+   <small id="divisionUpdateSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('divisionUpdateDialog').close()">✕</button>
+ </div>
+
+ <div class="resourceFormGrid">
+  <label>Data e hora da atualização
+   <input id="divisionUpdateDate" type="datetime-local">
+  </label>
+  <label>Responsável pela atualização
+   <input id="divisionUpdateResponsible">
+  </label>
+
+  <div class="sectionTitle">RECURSOS — REQ / TEM / NEC</div>
+  <div id="divisionUpdateEntries" class="full"></div>
+
+  <label class="full">Movimentações e observações
+   <textarea id="divisionUpdateNotes" rows="5" placeholder="Informe recursos que chegaram, saíram, ficaram indisponíveis ou foram remanejados."></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('divisionUpdateDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveDivisionUpdate()">Salvar atualização</button>
+ </div>
+</dialog>
+
+
+<dialog id="newLogisticsDialog">
+ <div class="modalhead">
+  <div>
+   <h2>Nova demanda logística</h2>
+   <small>Registro inicial da solicitação.</small>
+  </div>
+  <button onclick="document.getElementById('newLogisticsDialog').close()">✕</button>
+ </div>
+
+ <div class="logFormGrid">
+  <label>Data da solicitação
+   <input id="logRequestDate" type="date">
+  </label>
+  <label>Base, divisão ou local solicitante
+   <input id="logBase">
+  </label>
+  <label class="full">Demanda
+   <textarea id="logDemand" rows="3" placeholder="Descreva o material, serviço, transporte, combustível ou apoio necessário."></textarea>
+  </label>
+  <label>Quantidade
+   <input id="logQuantity" type="number" min="0" step="1">
+  </label>
+  <label>Unidade
+   <input id="logUnit" placeholder="Ex.: litros, unidades, caixas">
+  </label>
+  <label>Urgência
+   <select id="logUrgency">
+    <option>Urgente</option>
+    <option>Pode aguardar o envio de mais itens</option>
+    <option>Sem urgência</option>
+   </select>
+  </label>
+  <label>Status inicial
+   <select id="logInitialStatus">
+    <option>Solicitada</option>
+    <option>Em andamento</option>
+    <option>Atendida</option>
+    <option>Cancelada</option>
+   </select>
+  </label>
+  <label>Responsável pela solicitação
+   <input id="logRequester">
+  </label>
+  <label>Contato
+   <input id="logContact">
+  </label>
+  <label class="full">Observações iniciais
+   <textarea id="logInitialNotes" rows="4"></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('newLogisticsDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveNewLogisticsDemand()">Salvar demanda</button>
+ </div>
+</dialog>
+
+<dialog id="logisticsUpdateDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="logisticsUpdateTitle">Atualizar demanda</h2>
+   <small id="logisticsUpdateSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('logisticsUpdateDialog').close()">✕</button>
+ </div>
+
+ <div class="logFormGrid">
+  <label>Novo status
+   <select id="logUpdateStatus" onchange="toggleLogisticsUpdateFields()">
+    <option>Solicitada</option>
+    <option>Em andamento</option>
+    <option>Atendida</option>
+    <option>Cancelada</option>
+   </select>
+  </label>
+  <label>Data e hora da atualização
+   <input id="logUpdateDateTime" type="datetime-local">
+  </label>
+  <label>Previsão de atendimento
+   <input id="logExpectedDate" type="datetime-local">
+  </label>
+  <label>Responsável pela atualização
+   <input id="logUpdateResponsible">
+  </label>
+  <label id="logCancellationReasonLabel" class="full">Motivo do cancelamento
+   <textarea id="logCancellationReason" rows="4"></textarea>
+  </label>
+  <label class="full">Observações sobre o atendimento
+   <textarea id="logUpdateNotes" rows="5" placeholder="Informe providências adotadas, quantidade enviada, meio de transporte, previsão, pendências ou confirmação do atendimento."></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('logisticsUpdateDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveLogisticsUpdate()">Salvar atualização</button>
+ </div>
+
+ <div style="margin-top:14px">
+  <h3>Histórico da demanda</h3>
+  <div id="logisticsHistoryList"></div>
+ </div>
+</dialog>
+
+<dialog id="logisticsDetailDialog">
+ <div class="modalhead">
+  <div>
+   <h2 id="logisticsDetailTitle">Detalhes da demanda</h2>
+   <small id="logisticsDetailSubtitle"></small>
+  </div>
+  <button onclick="document.getElementById('logisticsDetailDialog').close()">✕</button>
+ </div>
+
+ <div id="logisticsDetailBody"></div>
+ <div class="detailSection">HISTÓRICO DE ATUALIZAÇÕES</div>
+ <div id="logisticsDetailHistory"></div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('logisticsDetailDialog').close()">Fechar</button>
+  <button class="primary" onclick="openSelectedLogisticsUpdate()">Atualizar demanda</button>
+ </div>
+</dialog>
+
+
+
+<dialog id="mobileMenuDialog" class="mobileMenuDialog"><div class="modalhead"><h2>Menu SGOP</h2><button onclick="this.closest('dialog').close()">Fechar</button></div><div class="mobileMenuGrid"><button onclick="goMobile('painel')">▦ Painel</button><button onclick="goMobile('queimas')">● Queimas</button><button onclick="goMobile('pai')">▤ PAI</button><button onclick="goMobile('recursos')">⚙ Recursos</button><button onclick="goMobile('logistica')">▰ Logística</button><button onclick="goMobile('config')">⚙ Configurações</button></div></dialog>
+<div id="authOverlay" class="authOverlay">
+ <div class="authCard authCardWide">
+  <h1>SGOP</h1><p>Sistema independente de gerenciamento de operações</p>
+  <div class="authTabs"><button class="active">Entrar</button></div>
+  <div id="authLoginPane" class="authPane active">
+   <label>Usuário<input id="loginUser" autocomplete="username"></label>
+   <label>Senha<input id="loginPassword" type="password" autocomplete="current-password"></label>
+   <p><button class="primary" style="width:100%" onclick="loginSGOP()">Entrar</button></p>
+   <div class="authHint"><b>Acesso administrativo inicial</b><br>Usuário: admin · Senha: admin123</div>
+  </div>
+  <div id="authRegisterPane" class="authPane" style="display:none">
+   <label>Nome completo<input id="registerName"></label>
+   <label>CPF ou identificador<input id="registerIdentifier" placeholder="Não será consultado em sistema externo"></label>
+   <label>Telefone<input id="registerPhone"></label>
+   <label>E-mail <small>(opcional)</small><input id="registerEmail" type="email"></label>
+   <label>Operação que deseja participar<select id="registerOperation"><option value="">Selecione uma operação</option></select></label><label>Função pretendida<select id="registerDesiredRole"><option>Comando</option><option>Planejamento</option><option>Operações</option><option>Logística</option><option>Administração</option><option>Supervisor</option><option>Brigadista</option><option>Consulta</option></select></label><label>Usuário<input id="registerLogin" autocomplete="username"></label>
+   <label>Senha<input id="registerPassword" type="password" autocomplete="new-password"></label>
+   <label>Confirmar senha<input id="registerPassword2" type="password" autocomplete="new-password"></label>
+   <p><button class="primary" style="width:100%" onclick="registerSGOPAccount()">Criar minha conta</button></p>
+  </div>
+ </div>
+</div>
+
+<dialog id="newUserDialog">
+ <div class="modalhead"><h2>Criar usuário</h2><button onclick="document.getElementById('newUserDialog').close()">✕</button></div>
+ <div class="formgrid">
+  <label>Nome completo<input id="newUserName"></label>
+  <label>Usuário<input id="newUserLogin" autocomplete="username"></label>
+  <label>Senha inicial<input id="newUserPassword" type="password" autocomplete="new-password"></label>
+  <label>E-mail<input id="newUserEmail" type="email"></label>
+  <label>Telefone<input id="newUserPhone"></label>
+  <label>Operação<select id="newUserOperation"></select></label>
+  <label>Função no SCI<select id="newUserRole"><option>Comando</option><option>Planejamento</option><option>Operações</option><option>Logística</option><option>Administração</option><option>Supervisor</option><option>Brigadista</option><option>Consulta</option></select></label>
+  <label>Status<select id="newUserStatus"><option value="active">Ativo</option><option value="blocked">Bloqueado</option></select></label>
+ </div>
+ <div class="securityBox" style="margin-top:12px">O administrador informa o usuário e a senha inicial ao participante. A pessoa poderá manter essa senha ou alterá-la no próprio perfil.</div>
+ <div class="modalactions"><button onclick="document.getElementById('newUserDialog').close()">Cancelar</button><button class="primary" onclick="saveNewUser()">Salvar usuário</button></div>
+</dialog>
+
+<dialog id="securityDialog">
+ <div class="modalhead"><h2>Segurança da operação</h2><button onclick="document.getElementById('securityDialog').close()">✕</button></div>
+ <div class="formgrid">
+  <label class="full">Chave de acesso da operação<input id="securityApiKey"></label>
+  <label>Validade da chave<input id="securityKeyExpiry" type="date"></label>
+  <label>Exigir chave no login?
+   <select id="securityRequireKey"><option value="yes">Sim</option><option value="no">Não</option></select>
+  </label>
+ </div>
+ <div class="securityBox" style="margin-top:12px">
+  Esta chave local serve apenas para o protótipo. Em produção, a chave não deve ficar exposta no navegador.
+ </div>
+ <div class="modalactions"><button onclick="document.getElementById('securityDialog').close()">Cancelar</button><button class="primary" onclick="saveSecuritySettings()">Salvar</button></div>
+</dialog>
+
+<dialog id="operationDialog">
+ <div class="modalhead"><h2>Operações cadastradas</h2><button onclick="document.getElementById('operationDialog').close()">✕</button></div>
+ <div id="operationList"></div>
+ <div class="detailSection">NOVA OPERAÇÃO</div>
+ <div class="formgrid">
+  <label>Nome da operação<input id="newOperationName" placeholder="Ex.: Operação Xingu 2027"></label>
+  <label>Código da operação<input id="newOperationCode" placeholder="XINGU-2027"></label>
+  <label>Data de início<input id="newOperationStart" type="date"></label>
+  <label>Data de término<input id="newOperationEnd" type="date"></label>
+  <label>Estado/UF<input id="newOperationState" maxlength="2" placeholder="MT"></label>
+  <label>Situação<select id="newOperationStatus"><option>Planejamento</option><option>Ativa</option><option>Encerrada</option></select></label>
+  <label class="full">Objetivo<textarea id="newOperationObjective" rows="3"></textarea></label>
+ </div>
+ <div class="modalactions"><button class="primary" onclick="createOperation()">Criar operação</button></div>
+</dialog>
+
+
+
+<dialog id="joinOperationDialog">
+ <div class="modalhead"><h2>Entrar em uma operação</h2><button onclick="this.closest('dialog').close()">✕</button></div>
+ <p>Informe o código de convite fornecido pelo administrador da operação.</p>
+ <label>Código de convite<input id="joinOperationCode" placeholder="Ex.: XINGU-7K4P" style="text-transform:uppercase"></label>
+ <div id="joinOperationPreview" class="securityBox" style="margin-top:12px">O código apenas envia uma solicitação. O acesso depende da aprovação do administrador.</div>
+ <div class="modalactions"><button onclick="this.closest('dialog').close()">Cancelar</button><button class="primary" onclick="requestJoinOperation()">Solicitar participação</button></div>
+</dialog>
+<dialog id="approveJoinDialog">
+ <div class="modalhead"><h2>Aprovar integrante</h2><button onclick="this.closest('dialog').close()">✕</button></div>
+ <input id="approveJoinId" type="hidden">
+ <p id="approveJoinUser"></p>
+ <label>Função na operação<select id="approveJoinRole"><option>Comando</option><option>Planejamento</option><option>Operações</option><option>Logística</option><option>Administração</option><option>Supervisor</option><option>Brigadista</option><option>Consulta</option></select></label>
+ <div class="modalactions"><button onclick="this.closest('dialog').close()">Cancelar</button><button class="primary" onclick="confirmApproveJoin()">Aprovar acesso</button></div>
+</dialog>
+
+
+<dialog id="teamDialog">
+ <div class="modalhead"><h2>Equipe da operação</h2><button onclick="this.closest('dialog').close()">✕</button></div>
+ <p id="teamOperationLabel"></p><div id="teamList"></div>
+ <div class="detailSection">ADICIONAR PARTICIPANTE</div>
+ <div class="formgrid">
+  <label>Nome completo<input id="teamMemberName"></label>
+  <label>Usuário<input id="teamMemberLogin"></label>
+  <label>Senha provisória<input id="teamMemberPassword" type="text" placeholder="Ex.: 4589"></label>
+  <label>Função<select id="teamMemberRole"><option>Comando</option><option>Planejamento</option><option>Operações</option><option>Logística</option><option>Administração</option><option>Supervisor</option><option>Brigadista</option><option>Consulta</option></select></label>
+ </div>
+ <div class="modalactions"><button class="primary" onclick="addTeamMember()">Adicionar participante</button></div>
+</dialog>
+<dialog id="changePasswordDialog">
+ <div class="modalhead"><h2>Defina sua nova senha</h2></div>
+ <p>Este é o primeiro acesso com a senha provisória recebida no pacote da operação.</p>
+ <label>Nova senha<input id="firstAccessPassword" type="password"></label>
+ <label>Confirmar nova senha<input id="firstAccessPassword2" type="password"></label>
+ <div class="modalactions"><button class="primary" onclick="confirmFirstAccessPassword()">Salvar e continuar</button></div>
+</dialog>
+
+<dialog id="dailyActivityDialog">
+ <div class="modalhead">
+  <div>
+   <h2>Novo registro diário</h2>
+   <small>Atividades realizadas e planejamento D+1.</small>
+  </div>
+  <button onclick="document.getElementById('dailyActivityDialog').close()">✕</button>
+ </div>
+
+ <div class="activityGrid">
+  <div class="sectionTitle">IDENTIFICAÇÃO</div>
+  <label>Data do registro<input id="dailyDate" type="date"></label>
+  <label>Base<input id="dailyBase"></label>
+  <label>Setor<input id="dailySector"></label>
+  <label>Divisão<input id="dailyDivision"></label>
+  <label>Coordenador<input id="dailyCoordinator"></label>
+  <label>Líder<input id="dailyLeader"></label>
+
+  <div class="sectionTitle">ATIVIDADES REALIZADAS NO DIA</div>
+  <label class="full">O que foi feito e onde<textarea id="dailyDoneWhat" rows="4"></textarea></label>
+  <label class="full">Quem realizou<textarea id="dailyDoneWho" rows="3"></textarea></label>
+  <label class="full">Como foi o deslocamento<textarea id="dailyDoneHow" rows="3"></textarea></label>
+  <label class="full">Equipamentos e ferramentas utilizados<textarea id="dailyDoneEquipment" rows="3"></textarea></label>
+  <label class="full">Resultados alcançados<textarea id="dailyResults" rows="3"></textarea></label>
+  <label class="full">Dificuldades e ocorrências<textarea id="dailyDifficulties" rows="3"></textarea></label>
+
+  <div class="sectionTitle">PLANEJAMENTO D+1</div>
+  <label>Data da atividade planejada<input id="dailyPlanDate" type="date"></label>
+  <label class="full">O que será feito<textarea id="dailyPlanWhat" rows="3"></textarea></label>
+  <label class="full">Onde será realizada<textarea id="dailyPlanWhere" rows="3"></textarea></label>
+  <label class="full">Quem irá / composição da equipe<textarea id="dailyPlanWho" rows="3"></textarea></label>
+  <label class="full">Como irá / deslocamento<textarea id="dailyPlanHow" rows="3"></textarea></label>
+  <label class="full">Equipamentos e ferramentas<textarea id="dailyPlanEquipment" rows="3"></textarea></label>
+  <label class="full">Demandas logísticas<textarea id="dailyPlanLogistics" rows="3"></textarea></label>
+
+  <div class="roiCoordBox">
+   <div class="roiCoordHeader">
+    <h3>Coordenadas da atividade planejada — GMS</h3>
+    <div class="roiCoordActions">
+     <button type="button" onclick="useCurrentLocationForDaily()">📍 Usar GPS</button>
+     <button type="button" onclick="pasteCoordinatesIntoDaily()">📋 Colar coordenadas</button>
+    </div>
+   </div>
+   <div class="roiCoordRow">
+    <strong>Latitude</strong>
+    <label>Graus<input id="dailyLatD" type="number" min="0" max="90" oninput="updateDailyCoordPreview()"></label>
+    <label>Minutos<input id="dailyLatM" type="number" min="0" max="59" oninput="updateDailyCoordPreview()"></label>
+    <label>Segundos<input id="dailyLatS" type="number" min="0" max="59.99" step="0.01" oninput="updateDailyCoordPreview()"></label>
+    <label>Hemisfério<select id="dailyLatH" onchange="updateDailyCoordPreview()"><option>S</option><option>N</option></select></label>
+   </div>
+   <div class="roiCoordRow">
+    <strong>Longitude</strong>
+    <label>Graus<input id="dailyLonD" type="number" min="0" max="180" oninput="updateDailyCoordPreview()"></label>
+    <label>Minutos<input id="dailyLonM" type="number" min="0" max="59" oninput="updateDailyCoordPreview()"></label>
+    <label>Segundos<input id="dailyLonS" type="number" min="0" max="59.99" step="0.01" oninput="updateDailyCoordPreview()"></label>
+    <label>Hemisfério<select id="dailyLonH" onchange="updateDailyCoordPreview()"><option>O</option><option>L</option></select></label>
+   </div>
+   <div id="dailyCoordPreview" class="roiCoordPreview">00° 00' 00,00" S · 000° 00' 00,00" O</div>
+  </div>
+
+  <label>Responsável pelo registro<input id="dailyResponsible"></label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('dailyActivityDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveDailyActivity()">Salvar registro</button>
+ </div>
+</dialog>
+
+<dialog id="dailyDetailDialog">
+ <div class="modalhead"><h2 id="dailyDetailTitle">Registro diário</h2><button onclick="document.getElementById('dailyDetailDialog').close()">✕</button></div>
+ <div id="dailyDetailBody"></div>
+</dialog>
+
+<dialog id="paiUploadDialog">
+ <div class="modalhead">
+  <div><h2>Inserir documento PDF</h2><small>Armazenamento local para consulta operacional.</small></div>
+  <button onclick="document.getElementById('paiUploadDialog').close()">✕</button>
+ </div>
+ <div class="formgrid">
+  <label>Título do documento<input id="paiDocTitle"></label>
+  <label>Data de referência<input id="paiDocDate" type="date"></label>
+  <label>Tipo
+   <select id="paiDocType">
+    <option>PAI diário</option>
+    <option>Formulário SCI</option>
+    <option>Plano de voo</option>
+    <option>Plano de queima</option>
+    <option>Outro documento</option>
+   </select>
+  </label>
+  <label>Responsável<input id="paiDocResponsible"></label>
+  <label class="full">Arquivo PDF<input id="paiDocFile" type="file" accept="application/pdf"></label>
+  <label class="full">Observações<textarea id="paiDocNotes" rows="3"></textarea></label>
+ </div>
+ <div class="modalactions">
+  <button onclick="document.getElementById('paiUploadDialog').close()">Cancelar</button>
+  <button class="primary" onclick="savePAIDocument()">Salvar PDF</button>
+ </div>
+</dialog>
+
+<dialog id="pdfViewerDialog" class="pdfViewer">
+ <div class="modalhead"><h2 id="pdfViewerTitle">Documento PDF</h2><button onclick="closePDFViewer()">✕</button></div>
+ <iframe id="pdfViewerFrame"></iframe>
+</dialog>
+
+
+<dialog id="weatherDialog">
+ <div class="modalhead">
+  <div>
+   <h2>Atualizar dados meteorológicos</h2>
+   <small>Registro manual por divisão.</small>
+  </div>
+  <button onclick="document.getElementById('weatherDialog').close()">✕</button>
+ </div>
+
+ <div class="weatherFormGrid">
+  <label>Divisão
+   <input id="weatherDivisionInput" placeholder="Ex.: Divisão Gorotire">
+  </label>
+  <label>Data e hora da observação
+   <input id="weatherDateTimeInput" type="datetime-local">
+  </label>
+
+  <label>Temperatura (°C)
+   <input id="weatherTemperatureInput" type="number" step="0.1">
+  </label>
+  <label>Umidade relativa (%)
+   <input id="weatherHumidityInput" type="number" min="0" max="100" step="1">
+  </label>
+
+  <label>Velocidade do vento (km/h)
+   <input id="weatherWindSpeedInput" type="number" min="0" step="0.1">
+  </label>
+  <label>Rajadas (km/h)
+   <input id="weatherWindGustInput" type="number" min="0" step="0.1">
+  </label>
+
+  <label>Direção do vento
+   <select id="weatherWindDirectionInput">
+    <option>N</option><option>NE</option><option>L</option><option>SE</option>
+    <option>S</option><option>SO</option><option>O</option><option>NO</option>
+   </select>
+  </label>
+  <label>Precipitação acumulada (mm)
+   <input id="weatherRainInput" type="number" min="0" step="0.1">
+  </label>
+
+  <label>Probabilidade de chuva (%)
+   <input id="weatherRainProbabilityInput" type="number" min="0" max="100" step="1">
+  </label>
+  <label>Índice de risco de incêndio
+   <select id="weatherFireRiskInput">
+    <option>Baixo</option>
+    <option>Moderado</option>
+    <option>Alto</option>
+    <option>Muito alto</option>
+    <option>Extremo</option>
+   </select>
+  </label>
+
+  <label>Visibilidade (km)
+   <input id="weatherVisibilityInput" type="number" min="0" step="0.1">
+  </label>
+  <label>Pressão atmosférica (hPa)
+   <input id="weatherPressureInput" type="number" min="0" step="0.1">
+  </label>
+
+  <label>Umidade do combustível fino (%)
+   <input id="weatherFuelMoistureInput" type="number" min="0" step="0.1">
+  </label>
+  <label>Responsável pelo lançamento
+   <input id="weatherResponsibleInput">
+  </label>
+
+  <label>Nível do alerta
+   <select id="weatherAlertLevelInput">
+    <option>Sem alerta</option>
+    <option>Informativo</option>
+    <option>Atenção</option>
+    <option>Alerta alto</option>
+   </select>
+  </label>
+  <label class="full">Mensagem de alerta
+   <textarea id="weatherAlertMessageInput" rows="3" placeholder="Ex.: Suspender queimas após 14h devido ao aumento das rajadas."></textarea>
+  </label>
+
+  <label class="full">Observações e tendência
+   <textarea id="weatherNotesInput" rows="4" placeholder="Informe tendência prevista, mudanças observadas e recomendações operacionais."></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('weatherDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveWeatherRecord()">Salvar atualização</button>
+ </div>
+
+ <div style="margin-top:14px">
+  <h3>Histórico da divisão</h3>
+  <div id="weatherHistoryList"></div>
+ </div>
+</dialog>
+
+
+<dialog id="newWeatherDivisionDialog">
+ <div class="modalhead">
+  <div>
+   <h2>Nova divisão meteorológica</h2>
+   <small>Cadastre a divisão e o primeiro lançamento meteorológico.</small>
+  </div>
+  <button onclick="document.getElementById('newWeatherDivisionDialog').close()">✕</button>
+ </div>
+
+ <div class="weatherFormGrid">
+  <label>Nome da divisão
+   <input id="newWeatherDivisionName" placeholder="Ex.: Divisão Kubenkrankenh">
+  </label>
+  <label>Data e hora da observação
+   <input id="newWeatherDateTime" type="datetime-local">
+  </label>
+
+  <label>Temperatura (°C)
+   <input id="newWeatherTemperature" type="number" step="0.1">
+  </label>
+  <label>Umidade relativa (%)
+   <input id="newWeatherHumidity" type="number" min="0" max="100" step="1">
+  </label>
+
+  <label>Velocidade do vento (km/h)
+   <input id="newWeatherWindSpeed" type="number" min="0" step="0.1">
+  </label>
+  <label>Rajadas (km/h)
+   <input id="newWeatherWindGust" type="number" min="0" step="0.1">
+  </label>
+
+  <label>Direção do vento
+   <select id="newWeatherWindDirection">
+    <option>N</option><option>NE</option><option>L</option><option>SE</option>
+    <option>S</option><option>SO</option><option>O</option><option>NO</option>
+   </select>
+  </label>
+  <label>Precipitação acumulada (mm)
+   <input id="newWeatherRain" type="number" min="0" step="0.1">
+  </label>
+
+  <label>Probabilidade de chuva (%)
+   <input id="newWeatherRainProbability" type="number" min="0" max="100" step="1">
+  </label>
+  <label>Índice de risco de incêndio
+   <select id="newWeatherFireRisk">
+    <option>Baixo</option>
+    <option>Moderado</option>
+    <option>Alto</option>
+    <option>Muito alto</option>
+    <option>Extremo</option>
+   </select>
+  </label>
+
+  <label>Visibilidade (km)
+   <input id="newWeatherVisibility" type="number" min="0" step="0.1">
+  </label>
+  <label>Pressão atmosférica (hPa)
+   <input id="newWeatherPressure" type="number" min="0" step="0.1">
+  </label>
+
+  <label>Umidade do combustível fino (%)
+   <input id="newWeatherFuelMoisture" type="number" min="0" step="0.1">
+  </label>
+  <label>Responsável pelo lançamento
+   <input id="newWeatherResponsible">
+  </label>
+
+  <label>Nível do alerta
+   <select id="newWeatherAlertLevel">
+    <option>Sem alerta</option>
+    <option>Informativo</option>
+    <option>Atenção</option>
+    <option>Alerta alto</option>
+   </select>
+  </label>
+  <label class="full">Mensagem de alerta
+   <textarea id="newWeatherAlertMessage" rows="3"></textarea>
+  </label>
+
+  <label class="full">Observações e tendência
+   <textarea id="newWeatherNotes" rows="4"></textarea>
+  </label>
+ </div>
+
+ <div class="modalactions">
+  <button onclick="document.getElementById('newWeatherDivisionDialog').close()">Cancelar</button>
+  <button class="primary" onclick="saveNewWeatherDivision()">Salvar divisão</button>
+ </div>
+</dialog>
+
+
+
+<dialog id="profileDialog">
+ <div class="modalhead"><h2>Meu perfil</h2><button onclick="document.getElementById('profileDialog').close()">✕</button></div>
+ <div id="profileSummary" class="profileSummary"></div>
+ <div class="formgrid">
+  <label>Nome completo<input id="profileName"></label>
+  <label>E-mail<input id="profileEmail" type="email"></label>
+  <label>Telefone<input id="profilePhone"></label>
+  <label>Nova senha<input id="profileNewPassword" type="password" placeholder="Deixe em branco para manter"></label>
+ </div>
+ <div class="modalactions"><button class="danger" onclick="logoutSGOP();document.getElementById('profileDialog').close()">Sair do sistema</button><button onclick="document.getElementById('profileDialog').close()">Cancelar</button><button class="primary" onclick="saveMyProfile()">Salvar alterações</button></div>
+</dialog>
+<dialog id="resetPasswordDialog">
+ <div class="modalhead"><h2>Redefinir senha</h2><button onclick="document.getElementById('resetPasswordDialog').close()">✕</button></div>
+ <input id="resetPasswordUserId" type="hidden"><p id="resetPasswordUserName"></p>
+ <label>Nova senha provisória<input id="resetPasswordValue" type="password"></label>
+ <div class="modalactions"><button onclick="document.getElementById('resetPasswordDialog').close()">Cancelar</button><button class="primary" onclick="confirmAdminResetPassword()">Salvar nova senha</button></div>
+</dialog>
+<script src="assets/js/app.js?v=0.9.0-alpha8-local" defer></script>
+
+
+<div id="pwaUpdateBanner" class="pwaUpdateBanner">
+ <span>Uma nova versão do SGOP está disponível.</span>
+ <button class="primary" onclick="applySGOPUpdate()">Atualizar</button>
+</div>
+
+</body>
+</html>
